@@ -195,7 +195,7 @@ async function seed() {
             const result = await Event.findOneAndUpdate(
                 { title: ev.title },
                 { $set: { ...ev, availableSeats: ev.totalSeats, organiser: organizer._id } },
-                { upsert: true, new: true, setDefaultsOnInsert: true }
+                { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
             );
             const wasNew = !result.createdAt || (Date.now() - result.createdAt.getTime() < 5000);
             if (wasNew) { inserted++; console.log(`   ✔ Inserted: ${ev.title}`); }

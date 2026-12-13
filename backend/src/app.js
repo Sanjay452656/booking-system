@@ -8,8 +8,11 @@ const authRoutes = require('./routes/auth.routes.js');
 const eventRoutes = require('./routes/event.routes.js');
 const bookingRoutes = require('./routes/booking.routes.js');
 const paymentRoutes = require('./routes/payment.route.js');
+const { handleWebhook } = require('./controllers/payment.controller.js');
+const { expireStaleBookings } = require('./controllers/booking.controller.js');
 
 const app = express();
+app.set('trust proxy', 1);
 
 // ─── DATABASE ────────────────────────────────────────────────────────────────
 connectDB();
@@ -51,8 +54,16 @@ const authLimiter = rateLimit({
     legacyHeaders: false,
 });
 
+// ─── RAZORPAY WEBHOOK (requires raw body BEFORE express.json) ────────────────
+app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), handleWebhook);
+
 // ─── BODY PARSER ─────────────────────────────────────────────────────────────
 app.use(express.json());
+
+// ─── HEALTH CHECK ────────────────────────────────────────────────────────────
+app.get('/health', (req, res) => {
+    res.json({ ok: true });
+});
 
 // ─── ROUTES ──────────────────────────────────────────────────────────────────
 app.use('/api/auth', authLimiter, authRoutes);   // rate limiter on auth only
@@ -82,9 +93,20 @@ app.use((err, req, res, next) => {
     res.status(statusCode).json({ message });
 });
 
+// ─── EXPIRED HOLD CLEANUP ────────────────────────────────────────────────────
+// Sweep expired PENDING bookings every 30s so reserved seats are restored
+// before MongoDB's TTL monitor deletes the document.
+const sweepTimer = setInterval(() => {
+    expireStaleBookings().catch((err) => {
+        console.error('[SWEEP] Failed to expire stale bookings:', err.message);
+    });
+}, 30 * 1000);
+sweepTimer.unref();
+
 // ─── SERVER ──────────────────────────────────────────────────────────────────
-app.listen(process.env.PORT, () => {
-    console.log(`Server is started on port ${process.env.PORT}`);
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+    console.log(`Server is started on port ${PORT}`);
 });
 
 module.exports = app;

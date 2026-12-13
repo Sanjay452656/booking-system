@@ -1,11 +1,7 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-
-const AuthContext = createContext();
+import { useState, useEffect, useCallback } from 'react';
+import { AuthContext } from './contexts';
 
 export function AuthProvider({ children }) {
-    // Initialize user from localStorage so state persists across page refreshes.
-    // We store the full user object alongside the token so we don't need to
-    // decode the JWT on the client side.
     const [user, setUser] = useState(() => {
         try {
             const stored = localStorage.getItem('user');
@@ -15,17 +11,23 @@ export function AuthProvider({ children }) {
         }
     });
 
-    const login = (data) => {
+    const login = useCallback((data) => {
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         setUser(data.user);
-    };
+    }, []);
 
-    const logout = () => {
+    const logout = useCallback(() => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         setUser(null);
-    };
+    }, []);
+
+    useEffect(() => {
+        const handleUnauthorized = () => setUser(null);
+        window.addEventListener('auth:unauthorized', handleUnauthorized);
+        return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+    }, []);
 
     return (
         <AuthContext.Provider value={{ user, login, logout }}>
@@ -34,4 +36,3 @@ export function AuthProvider({ children }) {
     );
 }
 
-export const useAuth = () => useContext(AuthContext);

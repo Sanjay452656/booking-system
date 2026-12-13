@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 import API from '../api/axios';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
+import { useAuth, useToast } from '../context/contexts';
 import Spinner from '../components/Spinner';
 
 export default function Login() {
     const [form, setForm] = useState({ email: '', password: '' });
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const { login } = useAuth();
@@ -15,7 +16,7 @@ export default function Login() {
 
     const handleChange = (e) => {
         setError('');
-        setForm({ ...form, [e.target.name]: e.target.value });
+        setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
     const handleSubmit = async (e) => {
@@ -25,7 +26,7 @@ export default function Login() {
         try {
             const res = await API.post('/auth/login', form);
             login(res.data);
-            toast.success(`Welcome back, ${res.data.user.name?.split(' ')[0]}!`);
+            toast.success(`Welcome back, ${res.data.user.name?.split(' ')[0]}`);
             navigate('/');
         } catch (err) {
             setError(err.message);
@@ -35,35 +36,42 @@ export default function Login() {
     };
 
     return (
-        <div className="page-content" style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            minHeight: '100vh', padding: '2rem 1rem',
-        }}>
-            {/* Background warm glow */}
-            <div style={{
-                position: 'fixed', top: '30%', left: '50%', transform: 'translateX(-50%)',
-                width: '500px', height: '300px', borderRadius: '50%',
-                background: 'radial-gradient(ellipse, rgba(212,175,94,0.07) 0%, transparent 70%)',
-                pointerEvents: 'none',
-            }} />
-
-            <div className="glass-card anim-scale-in" style={{ width: '100%', maxWidth: '420px', padding: '2.5rem' }}>
-                {/* Header */}
+        <div
+            className="page-content"
+            style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: '100dvh',
+                padding: '5.5rem 1rem 2.5rem',
+            }}
+        >
+            <div className="glass-card anim-scale-in" style={{ width: '100%', maxWidth: '420px', padding: '2.25rem' }}>
                 <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
                     <div style={{
-                        width: 64, height: 64, borderRadius: '18px', margin: '0 auto 1rem',
+                        width: 56,
+                        height: 56,
+                        borderRadius: '14px',
+                        margin: '0 auto 1rem',
                         background: 'var(--color-accent-dim)',
-                        border: '1px solid rgba(212,175,94,0.2)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '10px',
+                        border: '1px solid rgba(212, 175, 94, 0.25)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                     }}>
-                        <img src="/logo.svg" alt="Eventify logo" width="40" height="40" />
+                        <img src="/logo.svg" alt="Eventify" width="32" height="32" />
                     </div>
-                    <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '0.375rem', letterSpacing: '-0.02em' }}>
+                    <h1 style={{
+                        fontSize: '1.6rem',
+                        fontWeight: 800,
+                        color: 'var(--color-text-primary)',
+                        margin: '0 0 0.35rem',
+                        letterSpacing: '-0.025em',
+                    }}>
                         Welcome back
                     </h1>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
-                        Sign in to your Eventify account
+                    <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+                        Sign in to manage bookings and reserve seats
                     </p>
                 </div>
 
@@ -85,27 +93,58 @@ export default function Login() {
 
                     <div className="form-group">
                         <label className="label" htmlFor="password">Password</label>
-                        <input
-                            id="password"
-                            name="password"
-                            type="password"
-                            className={`input ${error ? 'input-error' : ''}`}
-                            placeholder="••••••••"
-                            value={form.password}
-                            onChange={handleChange}
-                            autoComplete="current-password"
-                            required
-                        />
+                        <div style={{ position: 'relative' }}>
+                            <input
+                                id="password"
+                                name="password"
+                                type={showPassword ? 'text' : 'password'}
+                                className={`input ${error ? 'input-error' : ''}`}
+                                placeholder="Enter your password"
+                                value={form.password}
+                                onChange={handleChange}
+                                autoComplete="current-password"
+                                style={{ paddingRight: '2.75rem' }}
+                                required
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword((v) => !v)}
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                style={{
+                                    position: 'absolute',
+                                    right: '0.75rem',
+                                    top: '50%',
+                                    transform: 'translateY(-50%)',
+                                    background: 'none',
+                                    border: 'none',
+                                    color: 'var(--color-text-muted)',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    padding: '4px',
+                                }}
+                            >
+                                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                            </button>
+                        </div>
                     </div>
 
-                    {/* Error message */}
                     {error && (
-                        <div style={{
-                            background: 'var(--color-danger-dim)', border: '1px solid rgba(184,92,92,0.25)',
-                            borderRadius: '8px', padding: '0.625rem 0.875rem',
-                            fontSize: '0.8rem', color: 'var(--color-danger)', display: 'flex', alignItems: 'center', gap: '0.5rem',
-                        }}>
-                            <span style={{ fontSize: '0.7rem' }}>▲</span> {error}
+                        <div
+                            role="alert"
+                            style={{
+                                background: 'var(--color-danger-dim)',
+                                border: '1px solid rgba(200, 100, 100, 0.28)',
+                                borderRadius: '10px',
+                                padding: '0.65rem 0.875rem',
+                                fontSize: '0.82rem',
+                                color: '#E08A8A',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.5rem',
+                            }}
+                        >
+                            <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                            <span>{error}</span>
                         </div>
                     )}
 
@@ -113,18 +152,18 @@ export default function Login() {
                         type="submit"
                         className="btn btn-primary btn-lg"
                         disabled={loading}
-                        style={{ marginTop: '0.25rem' }}
+                        style={{ marginTop: '0.25rem', width: '100%' }}
                     >
-                        {loading ? <><Spinner size={18} /> Signing in…</> : 'Sign In'}
+                        {loading ? <><Spinner size={18} /> Signing in…</> : <>Sign in <ArrowRight size={16} /></>}
                     </button>
                 </form>
 
                 <div className="divider" />
 
-                <p style={{ textAlign: 'center', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
-                    Don&apos;t have an account?{' '}
+                <p style={{ textAlign: 'center', fontSize: '0.85rem', color: 'var(--color-text-secondary)', margin: 0 }}>
+                    New to Eventify?{' '}
                     <Link to="/signup" style={{ color: 'var(--color-accent)', fontWeight: 600, textDecoration: 'none' }}>
-                        Create one →
+                        Create an account
                     </Link>
                 </p>
             </div>
